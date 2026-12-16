@@ -116,4 +116,4 @@ If you use this code in your research, please cite:
 [Wei Dong]. (2025). An Explainable Multi-Scale Peak Load Forecasting Model Based on Meteorological Feature Embedding and Tabular Prior-Data Fitted Networks.
 
 ## Contact
-For questions or issues, please open an issue on GitHub or contact [2023320002@nit.edu.cn].
+For questions or issues, please open an issue on GitHub or contact [2023320002@juwp.edu.cn].
