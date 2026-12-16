@@ -1,119 +1,138 @@
-# An Explainable Multi-Scale Peak Load Forecasting Model
+# Day-Ahead Peak-Load Forecasting
 
-This repository contains the implementation of the paper *"An Explainable Multi-Scale Peak Load Forecasting Model Based on Meteorological Feature Embedding and Tabular Prior-Data Fitted Networks"*. The model forecasts peak electricity load using meteorological features and employs TabPFN (Tabular Prior-Data Fitted Networks) for prediction, with SHAP analysis for interpretability.
+This repository is the structured, reproducible implementation accompanying the
+revised peak-load forecasting study. It converts the original experiment and
+plotting notebooks into a Python package while retaining the figure style and the
+eight-model comparison.
 
-## Project Overview
+## Data privacy
 
-The model processes historical load and weather data, performs feature engineering (including time and meteorological features), trains multiple machine learning models, and provides visualizations and SHAP-based interpretability. Due to data privacy, the original datasets (`dataset.csv` and `pingxiang_weather.csv`) are not included. Instead, a script is provided to generate synthetic data with a similar structure for testing purposes.
-
-### Features
-- **Data Preprocessing**: Loads and preprocesses load and weather data.
-- **Feature Engineering**: Creates time-based and meteorological features, including peak-hour flattening and lag features.
-- **Model Training**: Trains multiple models (TabPFN, RandomForest, XGBoost, etc.) and evaluates their performance.
-- **Visualization**: Generates time-series plots, scatter plots, and SHAP visualizations.
-- **Interval Prediction**: Provides probabilistic predictions with confidence intervals using TabPFN.
-- **SHAP Analysis**: Analyzes feature importance by location, hour, and meteorological variable.
-
-## Installation
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/<your-username>/peak_load_forecasting.git
-   cd peak_load_forecasting
-   ```
-
-2. **Create a virtual environment** (optional but recommended):
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Usage
-
-### Generating Synthetic Data
-Since the original data is not publicly available, you can generate synthetic data using:
+The real `dataset.csv` load series and `气象资料（国家站）.xlsx` meteorological
+workbook are confidential and are **not included**. The repository contains only
+a fully synthetic, schema-compatible data generator. Generated data and all files
+placed under `data/` are excluded by `.gitignore`.
 
 ```bash
 python data/generate_synthetic_data.py
 ```
 
-This will create `dataset.csv` and `pingxiang_weather.csv` in the `data/` directory with a structure similar to the original data.
+The generator creates local demonstration inputs with the same filenames expected
+by the default configuration. The generated values are independent simulations;
+they are not derived from the paper data and must not be interpreted as the paper's
+reported results.
 
-### Running the Pipeline
-1. **Preprocess Data**:
-   ```bash
-   python src/data_preprocessing.py
-   ```
-   This loads and preprocesses the data, saving it to `data/preprocessed_data.pkl`.
+## Operational forecasting protocol
 
-2. **Feature Engineering**:
-   ```bash
-   python src/feature_engineering.py
-   ```
-   This generates features and saves the processed dataset.
+- Forecast issue time: **23:00 on target day D-1**.
+- Forecast target: peak load during **10:00–22:00 on day D**.
+- Weather input: a reproducible persistence proxy that uses observations from
+  D-1 at the same hours. The pipeline verifies that every source timestamp is no
+  later than the issue time.
+- Load history: lagged peak loads beginning at `t-1`. The previous day's peak
+  window has ended at 22:00, so it is available at the 23:00 issue time.
+- Split: chronological 80% training and 20% testing. Imputation and scaling are
+  fitted on the training period only.
+- Evaluation: predictions are inverse-transformed before all metrics are computed.
+  MSE is reported in MW², RMSE and MAE in MW, and MAPE in percent.
+- The selected meteorological window contains 13 hourly observations. The mean,
+  sample standard deviation, and mean consecutive difference use denominators
+  13, 12, and 12, respectively.
 
-3. **Train Models**:
-   ```bash
-   python src/model_training.py
-   ```
-   This trains multiple models and saves evaluation results to `Results_Summary.xlsx`.
+The audit-ready timestamps, lead times, settings, formula definitions, and units
+are saved to `artifacts/forecasting_protocol.json` after training.
 
-4. **Generate Visualizations**:
-   ```bash
-   python src/visualization.py
-   ```
-   This creates plots saved in the `Figure/` directory.
+## Project structure
 
-5. **Perform Interval Prediction**:
-   ```bash
-   python src/interval_prediction.py
-   ```
-   This generates probabilistic predictions and saves results to `tabpfn_prediction_results_with_time.csv`.
-
-6. **Run SHAP Analysis**:
-   ```bash
-   python src/shap_analysis.py
-   ```
-   This computes SHAP values and generates visualizations saved in the `Figure/` directory.
-
-## Project Structure
-
-```
-peak_load_forecasting/
+```text
+Peak-Load-Forecasting/
 ├── data/
-│   └── generate_synthetic_data.py  # Script to generate synthetic data
+│   ├── README.md
+│   └── generate_synthetic_data.py
 ├── src/
-│   ├── data_preprocessing.py      # Data loading and preprocessing
-│   ├── feature_engineering.py     # Feature engineering and flattening
-│   ├── model_training.py          # Model training and evaluation
-│   ├── visualization.py           # Visualization functions
-│   ├── shap_analysis.py           # SHAP analysis and visualization
-│   ├── interval_prediction.py     # Interval prediction with TabPFN
-├── requirements.txt               # Dependencies
-├── README.md                     # Project documentation
-└── LICENSE                        # License file
+│   ├── peak_load_forecasting/
+│   │   ├── data.py              # private-schema input and weather proxy
+│   │   ├── features.py          # 13-hour and lag/calendar features
+│   │   ├── models.py            # eight models and MW-scale evaluation
+│   │   ├── shap_analysis.py     # optional permutation SHAP, no extensions
+│   │   ├── plotting.py          # paper figures and Tables 1/4
+│   │   ├── pipeline.py          # end-to-end orchestration and protocol audit
+│   │   └── cli.py               # command-line interface
+│   └── *.py                     # compatibility entry points for the old layout
+├── tests/
+├── pyproject.toml
+└── requirements.txt
 ```
 
-## Synthetic Data
-The `generate_synthetic_data.py` script generates synthetic data with the following structure:
-- **dataset.csv**: Contains `date` and `peak_load` columns.
-- **pingxiang_weather.csv**: Contains weather data with columns like `year`, `month`, `day`, `hour`, `county_name`, and meteorological features (e.g., `temperature`, `relative_humidity`).
+## Installation
 
-## Dependencies
-See `requirements.txt` for a full list of required packages.
+Python 3.10 or newer is required.
 
-## License
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-## Citation
-If you use this code in your research, please cite:
+Optional SHAP and calendar heatmap dependencies:
 
-[Wei Dong]. (2025). An Explainable Multi-Scale Peak Load Forecasting Model Based on Meteorological Feature Embedding and Tabular Prior-Data Fitted Networks.
+```bash
+python -m pip install -e ".[explain,calendar]"
+```
 
-## Contact
-For questions or issues, please open an issue on GitHub or contact [2023320002@juwp.edu.cn].
+## Reproduce the demonstration workflow
+
+Generate synthetic inputs, train once, and create all tables and figures:
+
+```bash
+python data/generate_synthetic_data.py
+peak-load-forecast all
+```
+
+The eight default regressors are Decision Tree, Random Forest, XGBoost, LightGBM,
+AdaBoost, Gradient Boosting, CatBoost, and TabPFN. TabPFN defaults to CPU to avoid
+CUDA binary/architecture mismatches. On a compatible environment it can be changed:
+
+```bash
+peak-load-forecast train --tabpfn-device cuda
+```
+
+The steps may also be run separately:
+
+```bash
+peak-load-forecast prepare
+peak-load-forecast train
+peak-load-forecast plot
+peak-load-forecast shap --sample-size 10
+```
+
+To use private inputs without placing them in the repository, pass absolute paths:
+
+```bash
+peak-load-forecast all \
+  --load-path /private/location/dataset.csv \
+  --weather-path /private/location/气象资料（国家站）.xlsx
+```
+
+## Outputs
+
+- `artifacts/model_metrics_mw.csv`: Table 4 source values on the original scale.
+- `artifacts/model_predictions_mw.csv`: actual and predicted test values in MW.
+- `artifacts/persistence_weather_forecast_audit.csv`: source, issue, valid, and lead timestamps.
+- `Tables/`: formatted Table 1 and Table 4 CSV/XLSX files.
+- `Figure/`: load, weather, model-comparison, interval, and optional SHAP figures.
+
+These output directories are ignored by Git so private results cannot be committed
+accidentally.
+
+## Legacy-compatible commands
+
+The original top-level script names remain available. For example:
+
+```bash
+python src/model_training.py
+python src/visualization.py
+python src/shap_analysis.py
+```
+
+They delegate to the same package pipeline and do not contain duplicated logic.

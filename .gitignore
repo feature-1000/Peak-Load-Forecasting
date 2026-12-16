@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Real and generated input data are never committed.
+data/*
+!data/README.md
+!data/generate_synthetic_data.py
+
+# Generated experiment outputs.
+artifacts/
+Figure/
+Tables/
+*.joblib
+*.pkl
+
+# Notebook/editor state.
+.ipynb_checkpoints/
+.idea/
+.vscode/
